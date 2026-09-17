@@ -1,0 +1,14 @@
+[project]
+name = "etl-sefaz"
+version = "0.1.0"
+description = "ETL e analise de dispersao de precos da argamassa colante em Maceio, a partir da API publica da Sefaz-AL"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "matplotlib>=3.10",
+    "pandas>=3.0.5",
+    "python-dotenv>=1.2.3",
+    "requests>=2.34.2",
+    "scipy>=1.18.1",
+    "seaborn>=0.13.2",
+]

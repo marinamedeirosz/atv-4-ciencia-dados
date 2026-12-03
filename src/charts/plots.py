@@ -18,9 +18,17 @@ GRUPOS = {
         "rotulo": "AC3 — flexível",
         "cor": "#E45756",
     },
+    "rejunte": {
+        "rotulo": "Rejunte — 1 kg",
+        "cor": "#54A24B",
+    },
+    "espacador": {
+        "rotulo": "Espaçador",
+        "cor": "#B279A2",
+    },
 }
 
-GRUPOS_CLASSE = tuple(GRUPOS)
+GRUPOS_CLASSE = ("ac1", "ac2", "ac3")
 
 
 def precos_do_grupo(df, grupo):
@@ -185,7 +193,7 @@ def dispersao_por_produto(df, minimo_vendas=4, maximo_produtos=15):
     ]
     ax.set_yticks(range(len(resumo)), labels=rotulos, fontsize=8)
     ax.set(
-        title="Mesmo produto, preços diferentes — saco de 20 kg por código de barras",
+        title="Mesmo produto, preços diferentes — por código de barras",
         xlabel="Valor de venda (R$)",
     )
     ax.margins(x=0.12)

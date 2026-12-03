@@ -16,6 +16,9 @@ SEARCH_TERMS = (
     "cimentcola",
 )
 
+# Modo revestimentos (Exercício 4): os 3 tipos de argamassa + rejunte e espaçador.
+SEARCH_TERMS_REVESTIMENTOS = SEARCH_TERMS + ("rejunte", "espacador", "espaçador")
+
 DIAS_DE_COLETA = 10  # máximo aceito pela API
 
 
@@ -57,11 +60,11 @@ def search(termo, page=1, page_size=50, days=DIAS_DE_COLETA):
 def get_items(termo=SEARCH_TERMS[0]):
     return SefazResponse(search(termo))
 
-def get_all_items(limit=None):
+def get_all_items(limit=None, termos=SEARCH_TERMS):
     vendas = []
     response = None
 
-    for termo in SEARCH_TERMS:
+    for termo in termos:
         pagina = 1
 
         while True:

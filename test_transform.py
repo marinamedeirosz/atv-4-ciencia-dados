@@ -35,32 +35,47 @@ CASOS = [
     ("3", "ARGAMASSA AC-III PISO SOBRE PISO 20KG", "SC", 29.00, LOJA_B, "0", "ac3"),
 ]
 
-with tempfile.TemporaryDirectory() as tmp:
-    tmp = Path(tmp)
-    bronze = tmp / "bronze.csv"
+# Modo revestimentos: as mesmas argamassas, mais rejunte de 1 kg e espaçador.
+ESPERADO_REVESTIMENTOS = {"11": "rejunte"}  # o rejuntamento de 1 kg passa a contar
+EXTRAS = [
+    ("20", "REJUNTE CIMENTICIO CINZA 1KG QUARTZOLIT", "UN", 9.90, LOJA_A, "0", "rejunte"),
+    ("21", "REJUNTE FLEXIVEL 5KG BRANCO", "UN", 35.00, LOJA_A, "0", None),
+    ("22", "ESPACADOR NIVELADOR 2MM C/100", "PC", 6.50, LOJA_B, "0", "espacador"),
+    ("23", "ESPAÇADOR PLASTICO 3MM", "PC", 4.00, LOJA_B, "0", "espacador"),
+]
+
+
+def roda(casos, modo, tmp):
+    bronze = tmp / f"bronze_{modo}.csv"
     with bronze.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["codigo", "descricao", "descricao_sefaz", "gtin", "ncm", "gpc",
                     "unidade_medida", "cnpj", "razao_social", "nome_fantasia", "bairro",
                     "data_venda", "valor_declarado", "valor_venda"])
-        for cod, desc, un, val, (cnpj, loja), gtin, _ in CASOS:
+        for cod, desc, un, val, (cnpj, loja), gtin, _ in casos:
             w.writerow([cod, desc, "", gtin, "38245000", "83000000", un, cnpj,
                         loja, loja, "CENTRO", "2026-09-15T10:00:00Z", val, val])
 
-    df = transform_data(bronze)
-    print(df.groupby("grupo")["descricao"].size().to_string())
+    df = transform_data(bronze, modo=modo)
+    print(modo, df.groupby("grupo")["descricao"].size().to_dict())
 
-    for cod, desc, _, _, (cnpj, _), _, esperado in CASOS:
+    for cod, desc, _, _, (cnpj, _), _, esperado in casos:
         linhas = df[df.codigo.astype(str).eq(cod) & df.cnpj.astype(str).eq(cnpj)]
         obtido = set(linhas["grupo"])
         assert obtido == ({esperado} if esperado else set()), (
-            f"{desc!r}: esperado {esperado}, obtido {obtido or '{}'}"
+            f"[{modo}] {desc!r}: esperado {esperado}, obtido {obtido or '{}'}"
         )
         if esperado:
             assert linhas["descricao"].iloc[0] == desc.upper(), (
                 f"descrição de {desc!r} foi sobrescrita por outra loja"
             )
+    return df
 
+
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+
+    df = roda(CASOS + [c[:6] + (None,) for c in EXTRAS], "argamassa", tmp)
     assert df.gtin.notna().sum() == 3, "gtin '0' deveria virar vazio"
 
     silver = tmp / "silver.csv"
@@ -68,5 +83,12 @@ with tempfile.TemporaryDirectory() as tmp:
     arquivos = [a.name for a in generate_charts(silver, tmp / "charts")]
     print(arquivos)
     assert "boxplot_precos_classe.png" in arquivos
+
+    casos = [c[:6] + (ESPERADO_REVESTIMENTOS.get(c[0], c[6]),) for c in CASOS] + EXTRAS
+    df = roda(casos, "revestimentos", tmp)
+    df.to_csv(silver, index=False)
+    arquivos = [a.name for a in generate_charts(silver, tmp / "charts")]
+    print(arquivos)
+    assert {"distribuicao_rejunte.png", "distribuicao_espacador.png"} <= set(arquivos)
 
 print("OK")

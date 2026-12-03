@@ -58,7 +58,8 @@ def escreve_outliers(csv_file, arquivo_md):
     df = pd.read_csv(csv_file, dtype={"gtin": "string", "cnpj": "string"})
     df["valor_venda"] = pd.to_numeric(df["valor_venda"], errors="coerce")
 
-    apurado = {grupo: outliers_do_grupo(df, grupo) for grupo in GRUPOS}
+    presentes = set(df["grupo"])
+    apurado = {grupo: outliers_do_grupo(df, grupo) for grupo in GRUPOS if grupo in presentes}
 
     linhas = [
         "# Outliers por grupo de produto",

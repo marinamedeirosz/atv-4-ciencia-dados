@@ -27,6 +27,14 @@ uv sync
 uv run main.py
 ```
 
+Para o Exercício 4 (área de revestimentos, 5 produtos: argamassa AC1, AC2 e
+AC3, rejunte de 1 kg e espaçador), use o modo `revestimentos`. Os arquivos vão
+para `output/revestimentos/`:
+
+```bash
+uv run main.py revestimentos
+```
+
 Para testar o filtro e a classificação sem usar a API:
 
 ```bash

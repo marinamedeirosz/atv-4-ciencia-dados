@@ -34,6 +34,13 @@ PADRAO_PESO = r"\b(\d{1,3})\s?KG?\b"
 # peso, é sachê de varejo ou embalagem especial: preço não comparável.
 PESO_PADRAO_KG = 20
 
+# Modo revestimentos: produto -> (padrão na descrição, peso da embalagem em kg).
+# Sem peso fixo (None), qualquer embalagem entra.
+OUTROS_PRODUTOS = {
+    "rejunte": (r"\bREJUNT", 1),
+    "espacador": (r"\bESPA[CÇ]ADOR", None),
+}
+
 PADRAO_GRANEL = r"\b(?:POR\s?KG|A\s?GRANEL|GRANEL)\b"
 
 COLUNAS_SAIDA = [
@@ -51,7 +58,7 @@ COLUNAS_SAIDA = [
 ]
 
 
-def transform_data(csv_file):
+def transform_data(csv_file, modo="argamassa"):
     df = pd.read_csv(csv_file)
 
     df = df.dropna(how="all")
@@ -74,9 +81,12 @@ def transform_data(csv_file):
     df.loc[df["gtin"].str.len().lt(8).fillna(True), "gtin"] = pd.NA
 
     df = df.drop_duplicates()
-    df = df[eh_saco_padrao(df)]
+    argamassa = agrupa_por_classe(df[eh_saco_padrao(df)])
 
-    df = agrupa_por_classe(df)
+    if modo == "revestimentos":
+        df = pd.concat([argamassa, agrupa_outros_produtos(df)], ignore_index=True)
+    else:
+        df = argamassa
 
     df = df[COLUNAS_SAIDA]
     df = df.sort_values(by=["grupo", "descricao"], kind="stable")
@@ -100,6 +110,27 @@ def eh_saco_padrao(df):
     granel = descricao.str.contains(PADRAO_GRANEL, case=False, na=False, regex=True)
 
     return tem_classe(descricao) & ~peso_divergente & ~granel
+
+
+def agrupa_outros_produtos(df):
+    """Rejunte e espaçador, sem as argamassas (que já foram classificadas)."""
+    descricao = df["descricao"].astype("string")
+    peso = pd.to_numeric(
+        descricao.str.extract(PADRAO_PESO, expand=False), errors="coerce"
+    )
+    granel = descricao.str.contains(PADRAO_GRANEL, case=False, na=False, regex=True)
+    livre = ~tem_classe(descricao) & ~granel
+
+    dataframes = []
+    for nome, (padrao, peso_kg) in OUTROS_PRODUTOS.items():
+        mascara = livre & descricao.str.contains(padrao, case=False, na=False, regex=True)
+        if peso_kg is not None:
+            mascara &= ~(peso.notna() & peso.ne(peso_kg))
+        grupo = df.loc[mascara].copy()
+        grupo["grupo"] = nome
+        dataframes.append(grupo)
+
+    return pd.concat(dataframes, ignore_index=True)
 
 
 def tem_classe(descricao):
